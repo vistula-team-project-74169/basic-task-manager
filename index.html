@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Basic Task Manager</title>
+    <style>
+        body {
+            max-width: 500px;
+            margin: 40px auto;
+            padding: 0 16px;
+            font-family: Arial, sans-serif;
+            color: #222;
+        }
+
+        form {
+            display: flex;
+            gap: 8px;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 8px;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 8px 14px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        li {
+            padding: 6px 0;
+            overflow-wrap: anywhere;
+        }
+
+        #message {
+            min-height: 1.2em;
+            color: #b00020;
+        }
+    </style>
+</head>
+<body>
+    <h1>Task Manager</h1>
+
+    <form id="task-form">
+        <input type="text" id="task-title" placeholder="Enter a task title" aria-label="Task title" maxlength="200" autocomplete="off">
+        <button type="submit">Add Task</button>
+    </form>
+
+    <p id="message" role="alert"></p>
+
+    <h2>Tasks</h2>
+    <p id="empty-text">No tasks yet.</p>
+    <ul id="task-list"></ul>
+
+    <script>
+        // The name under which the tasks are saved in localStorage
+        const STORAGE_KEY = "basic-task-manager.tasks";
+
+        const form = document.getElementById("task-form");
+        const titleInput = document.getElementById("task-title");
+        const taskList = document.getElementById("task-list");
+        const emptyText = document.getElementById("empty-text");
+        const message = document.getElementById("message");
+
+        // Read the saved tasks. localStorage only stores text, so the list is kept as JSON.
+        function loadTasks() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                return Array.isArray(saved) ? saved : [];
+            } catch (error) {
+                return []; // the saved data is missing or damaged
+            }
+        }
+
+        function saveTasks(tasks) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        }
+
+        // Show all saved tasks on the page
+        function showTasks() {
+            const tasks = loadTasks();
+            taskList.innerHTML = "";
+
+            for (const title of tasks) {
+                const item = document.createElement("li");
+                item.textContent = title; // textContent: a title is never run as HTML
+                taskList.appendChild(item);
+            }
+
+            emptyText.hidden = tasks.length > 0;
+        }
+
+        // Runs when "Add Task" is clicked or Enter is pressed
+        form.addEventListener("submit", function (event) {
+            event.preventDefault(); // do not reload the page
+
+            const title = titleInput.value.trim();
+            if (title === "") {
+                message.textContent = "Please enter a task title.";
+                titleInput.focus();
+                return;
+            }
+
+            try {
+                saveTasks([...loadTasks(), title]);
+            } catch (error) {
+                message.textContent = "The task could not be saved in this browser.";
+                return;
+            }
+
+            message.textContent = "";
+            titleInput.value = "";
+            titleInput.focus();
+            showTasks();
+        });
+
+        // Show the saved tasks when the page opens
+        showTasks();
+    </script>
+</body>
+</html>
